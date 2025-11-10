@@ -8,11 +8,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Trophy, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { type RaceResult } from "@shared/schema";
 
 interface RaceResultsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  result: any;
+  result: RaceResult | null;
   countdown: number;
 }
 

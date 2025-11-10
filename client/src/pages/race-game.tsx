@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { CarNumber, RaceStatus, type Race, type Bet, type CarPosition } from "@shared/schema";
+import { CarNumber, RaceStatus, type Race, type Bet, type CarPosition, type RaceResult } from "@shared/schema";
 import { RaceTrack } from "@/components/race-track";
 import { CountdownTimer } from "@/components/countdown-timer";
 import { CarSelectionCards } from "@/components/car-selection-cards";
@@ -18,11 +18,12 @@ export default function RaceGame() {
   const [userBalance, setUserBalance] = useState(1000);
   const [carPositions, setCarPositions] = useState<CarPosition[]>([]);
   const [showResults, setShowResults] = useState(false);
-  const [lastRaceResult, setLastRaceResult] = useState<any>(null);
-  const [raceHistory, setRaceHistory] = useState<any[]>([]);
+  const [lastRaceResult, setLastRaceResult] = useState<RaceResult | null>(null);
+  const [raceHistory, setRaceHistory] = useState<RaceResult[]>([]);
   const [allBets, setAllBets] = useState<Bet[]>([]);
   const { toast } = useToast();
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
+  const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
     connectWebSocket();
@@ -31,11 +32,17 @@ export default function RaceGame() {
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current);
       }
-      ws?.close();
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
     };
   }, []);
 
   const connectWebSocket = () => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      return;
+    }
+
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const wsUrl = `${protocol}//${window.location.host}/ws`;
     const socket = new WebSocket(wsUrl);
@@ -102,6 +109,7 @@ export default function RaceGame() {
 
     socket.onclose = () => {
       console.log("WebSocket disconnected");
+      wsRef.current = null;
       reconnectTimeoutRef.current = setTimeout(connectWebSocket, 3000);
     };
 
@@ -109,11 +117,12 @@ export default function RaceGame() {
       console.error("WebSocket error:", error);
     };
 
+    wsRef.current = socket;
     setWs(socket);
   };
 
   const placeBet = (carNumber: CarNumber, amount: number) => {
-    if (!ws || ws.readyState !== WebSocket.OPEN) {
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
       toast({
         title: "Connection Error",
         description: "Not connected to server",
@@ -131,7 +140,7 @@ export default function RaceGame() {
       return;
     }
 
-    ws.send(JSON.stringify({
+    wsRef.current.send(JSON.stringify({
       type: 'PLACE_BET',
       data: {
         userId,

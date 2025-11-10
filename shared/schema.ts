@@ -35,6 +35,7 @@ export const raceResultSchema = z.object({
   totalPot: z.number(),
   yourWinnings: z.number(),
   yourBets: z.array(betSchema),
+  newBalance: z.number(),
 });
 
 export const userBalanceSchema = z.object({

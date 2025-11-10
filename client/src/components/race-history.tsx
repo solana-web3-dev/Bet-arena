@@ -2,9 +2,10 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { History } from "lucide-react";
+import { type RaceResult } from "@shared/schema";
 
 interface RaceHistoryProps {
-  history: any[];
+  history: RaceResult[];
   userId: string;
 }
 
@@ -25,7 +26,7 @@ export function RaceHistory({ history, userId }: RaceHistoryProps) {
         <div className="space-y-3">
           {history.map((race, index) => {
             const userBetsInRace = race.yourBets || [];
-            const hasWinningBet = userBetsInRace.some((bet: any) => bet.carNumber === race.winningCar);
+            const hasWinningBet = userBetsInRace.some(bet => bet.carNumber === race.winningCar);
             
             return (
               <div
@@ -49,10 +50,11 @@ export function RaceHistory({ history, userId }: RaceHistoryProps) {
                 
                 {userBetsInRace.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-2">
-                    {userBetsInRace.map((bet: any, betIndex: number) => (
+                    {userBetsInRace.map((bet, betIndex) => (
                       <Badge
                         key={betIndex}
                         variant={bet.carNumber === race.winningCar ? "default" : "secondary"}
+                        data-testid={`history-bet-${index}-${betIndex}`}
                       >
                         Car {bet.carNumber}: {bet.amount.toFixed(2)} SOL
                       </Badge>

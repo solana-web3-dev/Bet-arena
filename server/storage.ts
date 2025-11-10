@@ -1,4 +1,4 @@
-import { type Bet, type Race, RaceStatus, CarNumber } from "@shared/schema";
+import { type Bet, type Race, type RaceResult, RaceStatus, CarNumber } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -7,15 +7,15 @@ export interface IStorage {
   addBet(bet: Bet): void;
   getUserBalance(userId: string): number;
   updateUserBalance(userId: string, amount: number): void;
-  getRaceHistory(): any[];
-  addToHistory(result: any): void;
+  getRaceHistory(): RaceResult[];
+  addToHistory(result: RaceResult): void;
   clearCurrentRaceBets(): void;
 }
 
 export class MemStorage implements IStorage {
   private currentRace: Race | null = null;
   private userBalances: Map<string, number> = new Map();
-  private raceHistory: any[] = [];
+  private raceHistory: RaceResult[] = [];
 
   constructor() {
     this.initializeRace();
@@ -59,11 +59,11 @@ export class MemStorage implements IStorage {
     this.userBalances.set(userId, currentBalance + amount);
   }
 
-  getRaceHistory(): any[] {
+  getRaceHistory(): RaceResult[] {
     return this.raceHistory.slice(0, 10);
   }
 
-  addToHistory(result: any): void {
+  addToHistory(result: RaceResult): void {
     this.raceHistory.unshift(result);
     if (this.raceHistory.length > 10) {
       this.raceHistory = this.raceHistory.slice(0, 10);
