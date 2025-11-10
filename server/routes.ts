@@ -126,21 +126,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     const totalPot = race.bets.reduce((sum, bet) => sum + bet.amount, 0);
     const winningBets = race.bets.filter(bet => bet.carNumber === winner);
-    const totalWinningBets = winningBets.reduce((sum, bet) => sum + bet.amount, 0);
 
     const userResults = new Map<string, number>();
 
     race.bets.forEach(bet => {
-      const currentWinnings = userResults.get(bet.userId) || 0;
-      storage.updateUserBalance(bet.userId, -bet.amount);
-      userResults.set(bet.userId, currentWinnings);
+      userResults.set(bet.userId, (userResults.get(bet.userId) || 0) - bet.amount);
     });
 
     winningBets.forEach(bet => {
       const payout = bet.amount * PAYOUT_MULTIPLIER;
       storage.updateUserBalance(bet.userId, payout);
-      const currentWinnings = userResults.get(bet.userId) || 0;
-      userResults.set(bet.userId, currentWinnings + payout - bet.amount);
+      userResults.set(bet.userId, (userResults.get(bet.userId) || 0) + payout);
     });
 
     wss.clients.forEach(client => {
@@ -226,6 +222,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               return;
             }
 
+            storage.updateUserBalance(userId, -amount);
+
             const bet: Bet = {
               userId,
               carNumber,
@@ -243,6 +241,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             broadcastToAll({
               type: 'RACE_UPDATE',
               data: storage.getCurrentRace(),
+            });
+
+            wss.clients.forEach(client => {
+              if (client.readyState === WebSocket.OPEN && (client as any).userId === userId) {
+                client.send(JSON.stringify({
+                  type: 'BALANCE_UPDATE',
+                  data: { balance: storage.getUserBalance(userId) },
+                }));
+              }
             });
             break;
         }

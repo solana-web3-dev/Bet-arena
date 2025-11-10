@@ -68,6 +68,10 @@ export default function RaceGame() {
           setAllBets(message.data.bets || []);
           break;
         
+        case 'BALANCE_UPDATE':
+          setUserBalance(message.data.balance);
+          break;
+        
         case 'BET_PLACED':
           if (message.data.userId === userId) {
             toast({
