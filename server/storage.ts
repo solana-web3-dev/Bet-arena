@@ -1,37 +1,83 @@
-import { type User, type InsertUser } from "@shared/schema";
+import { type Bet, type Race, RaceStatus, CarNumber } from "@shared/schema";
 import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
-
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getCurrentRace(): Race | null;
+  setCurrentRace(race: Race): void;
+  addBet(bet: Bet): void;
+  getUserBalance(userId: string): number;
+  updateUserBalance(userId: string, amount: number): void;
+  getRaceHistory(): any[];
+  addToHistory(result: any): void;
+  clearCurrentRaceBets(): void;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private currentRace: Race | null = null;
+  private userBalances: Map<string, number> = new Map();
+  private raceHistory: any[] = [];
 
   constructor() {
-    this.users = new Map();
+    this.initializeRace();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  private initializeRace() {
+    this.currentRace = {
+      id: randomUUID(),
+      status: RaceStatus.BETTING,
+      startTime: Date.now(),
+      endTime: null,
+      winningCar: null,
+      bets: [],
+      countdownSeconds: 90,
+    };
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  getCurrentRace(): Race | null {
+    return this.currentRace;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  setCurrentRace(race: Race): void {
+    this.currentRace = race;
+  }
+
+  addBet(bet: Bet): void {
+    if (this.currentRace) {
+      this.currentRace.bets.push(bet);
+    }
+  }
+
+  getUserBalance(userId: string): number {
+    if (!this.userBalances.has(userId)) {
+      this.userBalances.set(userId, 1000);
+    }
+    return this.userBalances.get(userId)!;
+  }
+
+  updateUserBalance(userId: string, amount: number): void {
+    const currentBalance = this.getUserBalance(userId);
+    this.userBalances.set(userId, currentBalance + amount);
+  }
+
+  getRaceHistory(): any[] {
+    return this.raceHistory.slice(0, 10);
+  }
+
+  addToHistory(result: any): void {
+    this.raceHistory.unshift(result);
+    if (this.raceHistory.length > 10) {
+      this.raceHistory = this.raceHistory.slice(0, 10);
+    }
+  }
+
+  clearCurrentRaceBets(): void {
+    if (this.currentRace) {
+      this.currentRace.bets = [];
+    }
+  }
+
+  resetRace(): void {
+    this.initializeRace();
   }
 }
 
